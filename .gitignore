@@ -10,6 +10,10 @@ npm-debug.*
 *.orig.*
 web-build/
 
+# 서버 주소·키
+.env
+.env.local
+
 # macOS
 .DS_Store
 
