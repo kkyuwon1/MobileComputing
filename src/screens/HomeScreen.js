@@ -1,4 +1,4 @@
-// 첫 화면: 가로로 넘기는 다섯 페이지와 아래 탭. 넘겨도 되고 탭을 눌러도 된다.
+// 첫 화면: 가로로 넘기는 여섯 페이지와 아래 탭. 넘겨도 되고 탭을 눌러도 된다.
 // 페이지 이름은 위 헤더에 보이므로 탭은 아이콘만 두고, 지금 페이지는 아이콘 아래 점으로 표시한다.
 
 import { useEffect, useRef, useState } from 'react';
@@ -9,11 +9,13 @@ import { useTheme } from '../ui';
 import ActivityScreen from './ActivityScreen';
 import AlcoholScreen from './AlcoholScreen';
 import CalendarScreen from './CalendarScreen';
+import MealScreen from './MealScreen';
 import ProfileScreen from './ProfileScreen';
 import SleepScreen from './SleepScreen';
 
 const pages = [
     { title: '하루', icon: 'calendar-blank-outline', Screen: CalendarScreen },
+    { title: '식사', icon: 'silverware-fork-knife', Screen: MealScreen },
     { title: '수면', icon: 'weather-night', Screen: SleepScreen },
     { title: '활동', icon: 'shoe-print', Screen: ActivityScreen },
     { title: '음주', icon: 'glass-wine', Screen: AlcoholScreen },

@@ -22,7 +22,7 @@ const palettes = {
         rule: '#D9D2D7', // 밑줄
         accent: '#6E4F63', // 누를 수 있는 것, 고른 것
         onAccent: '#F7F3F5',
-        marks: { alcohol: '#A2676B', exercise: '#6F8160', diary: '#6E4F63' },
+        marks: { alcohol: '#A2676B', exercise: '#6F8160', diary: '#6E4F63', meal: '#A8834F' },
     },
     dark: {
         mode: 'dark',
@@ -34,7 +34,7 @@ const palettes = {
         rule: '#3A333E',
         accent: '#C9A7BC',
         onAccent: '#1F1B22',
-        marks: { alcohol: '#C98E90', exercise: '#A3B38F', diary: '#C9A7BC' },
+        marks: { alcohol: '#C98E90', exercise: '#A3B38F', diary: '#C9A7BC', meal: '#D2B07E' },
     },
 };
 

@@ -7,13 +7,12 @@ import { formatClock, formatDay, formatMinutes } from '../lib/date.js';
 import { sleepHistory } from '../lib/records.js';
 import { useSleepTracker } from '../sensors/useSleepTracker';
 import { useStore } from '../store';
-import { Btn, FONTS, Link, Page, Txt, notify, useNow, useTheme } from '../ui';
+import { Btn, FONTS, Link, Page, Txt, notify, useNow } from '../ui';
 
 const MINUTE = 60 * 1000;
 const RECENT = 7;
 
 export default function SleepScreen() {
-    const t = useTheme();
     const records = useStore((s) => s.records);
     const { active, start, stop } = useSleepTracker();
     const now = useNow(30 * 1000); // 측정 중 경과 시간을 주기적으로 새로 그린다
@@ -38,14 +37,9 @@ export default function SleepScreen() {
                     </Txt>
                 </>
             ) : (
-                <>
-                    <Txt serif style={styles.empty}>
-                        아직 잰 잠이 없어요.
-                    </Txt>
-                    <Txt soft style={styles.sentence}>
-                        잠들기 전에 아래 버튼을 누르고, 폰을 충전기에 꽂아 베개 옆에 두세요.
-                    </Txt>
-                </>
+                <Txt serif style={styles.empty}>
+                    아직 잰 잠이 없어요.
+                </Txt>
             )}
 
             {recent.length > 1 ? (
@@ -69,7 +63,6 @@ export default function SleepScreen() {
             ) : null}
 
             <Btn title="잠들기" onPress={start} style={styles.start} />
-            <Txt style={[styles.guide, { color: t.faint }]}>화면을 켜 둔 채로 재요. 앱을 닫거나 화면을 끄면 그동안의 뒤척임은 빠져요.</Txt>
 
             {/* 측정 중에는 거의 검은 화면만 보여 준다 */}
             <Modal visible={!!active} animationType="fade" onRequestClose={() => {}}>
@@ -97,7 +90,6 @@ const styles = StyleSheet.create({
     rowTime: { flex: 1, fontSize: 13 },
     rowValue: { fontSize: 16 },
     start: { marginTop: 36 },
-    guide: { fontSize: 12, lineHeight: 18, marginTop: 10 },
     night: { flex: 1, backgroundColor: '#0E0C10', alignItems: 'center', justifyContent: 'center', padding: 24 },
     nightTime: { color: '#5E5562', fontSize: 40, fontFamily: FONTS.serif },
     nightText: { color: '#4A434E', marginTop: 8 },

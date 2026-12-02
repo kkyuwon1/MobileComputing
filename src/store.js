@@ -122,6 +122,32 @@ export function discardPhoto(date, photoId) {
     if (!saved?.photos.some((p) => p.id === photoId)) deletePhoto(photoId);
 }
 
+// --- 식사 ---
+
+// 식사 저장(id가 없으면 새 기록). 예전 사진을 바꾸거나 뺐으면 이 기기와 서버에서 지운다.
+export function saveMeal(id, date, data) {
+    const { records, put, trashPhotos } = useStore.getState();
+    const dropped = id ? droppedPhotos(records[id], { kind: 'meal', data }) : [];
+    dropped.forEach(deletePhoto);
+    trashPhotos(dropped);
+    put({ id: id ?? newId(), kind: 'meal', date, data });
+}
+
+export function deleteMeal(id) {
+    const { records, remove, trashPhotos } = useStore.getState();
+    const photo = records[id]?.data.photo;
+    if (photo) {
+        deletePhoto(photo);
+        trashPhotos([photo]);
+    }
+    remove(id);
+}
+
+// 편집하다 저장하지 않고 나간 사진. 저장된 식사가 쓰는 사진이 아니면 파일을 지운다.
+export function discardMealPhoto(id, photoId) {
+    if (photoId && useStore.getState().records[id]?.data.photo !== photoId) deletePhoto(photoId);
+}
+
 // 저장된 값을 다 읽어 오기 전에는 화면을 그리지 않기 위한 훅
 export function useHydrated() {
     const [hydrated, setHydrated] = useState(useStore.persist.hasHydrated());

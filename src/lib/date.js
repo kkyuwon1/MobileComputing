@@ -33,6 +33,12 @@ const ymd = (key) => {
     return [y, m - 1, d];
 };
 
+// 날짜를 n일 옮긴다. ('2026-12-31', 1) → '2027-01-01'
+export function shiftDay(key, n) {
+    const [y, m, d] = ymd(key);
+    return dateKey(new Date(y, m, d + n));
+}
+
 // '2026-12-02' → '12월 2일 (수)'
 export function formatDay(key) {
     const { month, day, weekday } = dayParts(key);

@@ -12,7 +12,7 @@ import { AppState } from 'react-native';
 import { create } from 'zustand';
 import { useStore } from '../store';
 import { deleteAllPhotos, deletePhoto, hasPhoto, readPhoto, savePhotoFrom } from './photos';
-import { PHOTO_BUCKET, diaryPhotoIds, droppedPhotos, fromRow, photoPath, toRow } from './records.js';
+import { PHOTO_BUCKET, droppedPhotos, fromRow, photoPath, recordPhotoIds, toRow } from './records.js';
 import { supabase } from './supabase';
 
 const PAGE = 500;
@@ -89,7 +89,7 @@ async function pull(userId) {
         if (rows.length) {
             const before = store().records;
             store().applyRemote(rows.map(fromRow));
-            // 다른 기기에서 일기의 사진을 뺐으면 이 기기의 파일도 지운다
+            // 다른 기기에서 일기·식사의 사진을 뺐으면 이 기기의 파일도 지운다
             const after = store().records;
             for (const { id } of rows) droppedPhotos(before[id], after[id]).forEach(deletePhoto);
             newest = rows[rows.length - 1].synced_at; // 서버가 준 문자열 그대로 보관한다(정밀도 유지)
@@ -100,9 +100,9 @@ async function pull(userId) {
     await downloadMissingPhotos(userId);
 }
 
-// 일기에는 있는데 이 기기에 파일이 없는 사진(다른 기기에서 찍은 것)을 받는다
+// 일기·식사에는 있는데 이 기기에 파일이 없는 사진(다른 기기에서 찍은 것)을 받는다
 async function downloadMissingPhotos(userId) {
-    const missing = diaryPhotoIds(store().records).filter((id) => !hasPhoto(id));
+    const missing = recordPhotoIds(store().records).filter((id) => !hasPhoto(id));
     if (!missing.length) return;
     const idByPath = new Map(missing.map((id) => [photoPath(userId, id), id]));
     const { data, error } = await supabase.storage.from(PHOTO_BUCKET).createSignedUrls([...idByPath.keys()], 600);
@@ -133,10 +133,10 @@ async function push(userId) {
         store().clearTrash(trash);
     }
 
-    // 사진을 기록보다 먼저 올려야, 다른 기기가 일기를 받았을 때 사진도 받을 수 있다
+    // 사진을 기록보다 먼저 올려야, 다른 기기가 일기·식사를 받았을 때 사진도 받을 수 있다
     const { records, dirty, uploaded } = store();
     const changed = Object.fromEntries(Object.keys(dirty).map((id) => [id, records[id]]));
-    for (const id of diaryPhotoIds(changed)) {
+    for (const id of recordPhotoIds(changed)) {
         if (uploaded[id] || !hasPhoto(id)) continue;
         const { error } = await bucket.upload(photoPath(userId, id), await readPhoto(id), { contentType: 'image/jpeg', upsert: true });
         if (error) throw error;
@@ -147,6 +147,8 @@ async function push(userId) {
     for (let i = 0; i < pending.length; i += PAGE) {
         const chunk = pending.slice(i, i + PAGE);
         const { error } = await supabase.from('records').upsert(chunk.map(toRow), { onConflict: 'user_id,id' });
+        // 23514: check 제약 위반. 앱에 새 기록 종류(예: 식사)가 생겼는데 서버 스키마가 예전 것일 때 난다
+        if (error?.code === '23514') throw new Error('서버에 새 기록 종류가 아직 없어요. SQL Editor에서 supabase/schema.sql을 다시 실행해 주세요.');
         if (error) throw error;
         store().markPushed(chunk);
     }
