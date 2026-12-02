@@ -3,24 +3,26 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseAuthParams } from '../src/lib/authUrl.js';
-import { dateKey, dayParts, formatDay, formatMinutes, relativeDay } from '../src/lib/date.js';
+import { dateKey, dayParts, formatDay, formatMinutes, relativeDay, shiftDay } from '../src/lib/date.js';
 import { describeEntry } from '../src/lib/entries.js';
 import { bmr, glassLevel, walkingKcal } from '../src/lib/health.js';
+import { MAX_KCAL, describeItems, groupMeals, normalizeItems, slotForHour, sumKcal } from '../src/lib/meals.js';
 import {
     countEntries,
     dailyId,
     dayMarks,
     diaryId,
-    diaryPhotoIds,
     droppedPhotos,
     entriesOn,
     fromRow,
     getDaily,
     getDiary,
     getProfile,
+    mealsOn,
     mergeRemote,
     normalizeDiary,
     photoPath,
+    recordPhotoIds,
     sameDiary,
     sleepHistory,
     sumAmount,
@@ -215,7 +217,7 @@ test('일기: 키 순서가 달라도 같은 내용이면 같다고 본다', () 
 });
 
 test('일기: 사진 id — 살아 있는 일기만, 빠진 사진 찾기', () => {
-    assert.deepEqual(diaryPhotoIds(records), ['p1', 'p2']);
+    assert.deepEqual(recordPhotoIds(records), ['p1', 'p2']);
     const before = records[diaryId('2026-12-15')];
     const after = { ...before, data: { ...before.data, photos: [photo('p2'), photo('p3')] } };
     assert.deepEqual(droppedPhotos(before, after), ['p1']);
@@ -279,4 +281,76 @@ test('동기화: 다른 기기의 삭제가 전달된다', () => {
         rec('a', 'entry', '2026-12-01', { type: 'alcohol' }, '2026-12-02T00:00:00+00:00', { deletedAt: '2026-12-02T00:00:00+00:00' }),
     ]);
     assert.equal(countEntries(merged, '2026-12', 'alcohol'), 0);
+});
+
+// --- 식사 ---
+
+test('날짜: n일 옮기기는 달·해를 넘어간다', () => {
+    assert.equal(shiftDay('2026-12-31', 1), '2027-01-01');
+    assert.equal(shiftDay('2026-03-01', -1), '2026-02-28');
+    assert.equal(shiftDay('2026-12-02', 0), '2026-12-02');
+});
+
+test('식사: 기록하는 시각으로 끼니를 고른다', () => {
+    assert.deepEqual([3, 4, 9, 10, 14, 15, 16, 17, 20, 21, 23].map(slotForHour), [
+        'snack', 'breakfast', 'breakfast', 'lunch', 'lunch', 'snack', 'snack', 'dinner', 'dinner', 'snack', 'snack',
+    ]);
+});
+
+test('식사: 사람·AI가 준 항목을 다듬는다', () => {
+    assert.deepEqual(
+        normalizeItems([
+            { name: ' 비빔밥 ', amount: ' 1그릇', kcal: '600.4' },
+            { name: '', amount: '1개', kcal: 100 }, // 이름 없으면 버린다
+            { name: '라면', kcal: -50 },
+            { name: '케이크', amount: '1판', kcal: 99999 },
+            { name: '물', amount: '1컵', kcal: 'abc' },
+            null,
+        ]),
+        [
+            { name: '비빔밥', amount: '1그릇', kcal: 600 },
+            { name: '라면', amount: '', kcal: 0 },
+            { name: '케이크', amount: '1판', kcal: MAX_KCAL },
+            { name: '물', amount: '1컵', kcal: 0 },
+        ]
+    );
+    assert.deepEqual(normalizeItems(undefined), []);
+    assert.deepEqual(normalizeItems('비빔밥'), []);
+    assert.equal(sumKcal([{ kcal: 300 }, { kcal: '120' }, {}]), 420);
+    assert.equal(describeItems([{ name: '비빔밥', amount: '1그릇' }, { name: '김치', amount: '' }]), '비빔밥 1그릇 · 김치');
+});
+
+const mealRecords = Object.fromEntries(
+    [
+        rec('m2', 'meal', '2026-12-02', { slot: 'lunch', items: [{ name: '비빔밥', amount: '1그릇', kcal: 600 }], photo: 'mp1', source: 'ai' }),
+        rec('m1', 'meal', '2026-12-02', { slot: 'breakfast', items: [{ name: '토스트', amount: '2쪽', kcal: 300 }, { name: '우유', amount: '1컵', kcal: 130 }], photo: null, source: 'manual' }),
+        rec('m3', 'meal', '2026-12-02', { slot: 'snack', items: [{ name: '과자', amount: '1봉지', kcal: 300 }], photo: null, source: 'manual' }),
+        rec('m4', 'meal', '2026-12-02', { slot: 'snack', items: [{ name: '사과', amount: '1개', kcal: 150 }], photo: 'mp9', source: 'manual' }, undefined, {
+            deletedAt: '2026-12-03T00:00:00.000Z',
+        }),
+        rec('m5', 'meal', '2026-12-03', { slot: 'dinner', items: [{ name: '라면', amount: '1그릇', kcal: 500 }], photo: null, source: 'manual' }),
+    ].map((r) => [r.id, r])
+);
+
+test('식사: 그날 것만 적은 순서대로, 끼니별 합계', () => {
+    const meals = mealsOn(mealRecords, '2026-12-02');
+    assert.deepEqual(meals.map((m) => m.id), ['m1', 'm2', 'm3']);
+    const { slots, total } = groupMeals(meals);
+    assert.equal(total, 1330);
+    assert.deepEqual(slots.map((s) => [s.key, s.kcal, s.meals.length]), [
+        ['breakfast', 430, 1],
+        ['lunch', 600, 1],
+        ['dinner', 0, 0],
+        ['snack', 300, 1],
+    ]);
+    assert.equal(groupMeals([]).total, 0);
+});
+
+test('식사: 달력 점과 사진 id에 식사도 들어간다', () => {
+    assert.deepEqual(dayMarks(mealRecords), { '2026-12-02': ['meal'], '2026-12-03': ['meal'] });
+    assert.deepEqual(recordPhotoIds(mealRecords), ['mp1']);
+    const before = mealRecords.m2;
+    assert.deepEqual(droppedPhotos(before, { kind: 'meal', data: { ...before.data, photo: 'mp2' } }), ['mp1']);
+    assert.deepEqual(droppedPhotos(before, { kind: 'meal', data: { ...before.data, photo: null } }), ['mp1']);
+    assert.deepEqual(droppedPhotos(before, { kind: 'meal', data: before.data }), []);
 });

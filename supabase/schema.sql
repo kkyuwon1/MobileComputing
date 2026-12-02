@@ -1,8 +1,8 @@
 -- Supabase 대시보드 → SQL Editor에 붙여 넣고 실행한다. 여러 번 실행해도 된다(이미 있는 것은 고치기만 한다).
 --
--- 1) records: 앱의 모든 기록(달력 기록, 일기, 수면, 하루 누적값, 프로필)을 한 테이블에 둔다.
+-- 1) records: 앱의 모든 기록(달력 기록, 일기, 수면, 하루 누적값, 프로필, 식사)을 한 테이블에 둔다.
 --    종류는 kind로 구분하고 내용은 data(jsonb)에 담는다. 모양은 src/lib/records.js 참고.
--- 2) photos 버킷: 일기에 붙인 사진. 경로는 <사용자 id>/<사진 id>.jpg
+-- 2) photos 버킷: 일기·식사에 붙인 사진. 경로는 <사용자 id>/<사진 id>.jpg
 -- 3) delete_my_account(): 앱의 '회원 탈퇴'가 부르는 함수
 
 -- ---------------------------------------------------------------- 1) 기록
@@ -22,7 +22,7 @@ create table if not exists public.records (
 -- 종류 목록은 앱이 커지면 바뀌므로 이름 붙인 제약으로 두고 매번 다시 만든다
 alter table public.records drop constraint if exists records_kind_check;
 alter table public.records add constraint records_kind_check
-    check (kind in ('entry', 'diary', 'sleep', 'daily', 'profile'));
+    check (kind in ('entry', 'diary', 'sleep', 'daily', 'profile', 'meal'));
 
 create index if not exists records_pull_idx on public.records (user_id, synced_at, id);
 

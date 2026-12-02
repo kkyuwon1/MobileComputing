@@ -124,7 +124,6 @@ export default function DiaryScreen({ route, navigation }) {
                 <Link icon="camera-outline" title="사진 찍기" onPress={() => addPhotos(true)} style={styles.add} />
             </View>
 
-            <Txt style={[styles.note, { color: t.faint }]}>화면을 나가면 저절로 저장돼요.</Txt>
         </ScrollView>
     );
 }
@@ -144,5 +143,4 @@ const styles = StyleSheet.create({
     caption: { marginTop: 6, borderBottomWidth: 1, paddingHorizontal: 0, paddingVertical: 4, fontSize: 13 },
     addRow: { flexDirection: 'row', marginTop: 16 },
     add: { marginRight: 22 },
-    note: { marginTop: 28, fontSize: 12 },
 });

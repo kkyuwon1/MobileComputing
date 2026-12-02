@@ -1,7 +1,8 @@
 // 앱의 뼈대: 화면 이동(스택)과 앱 전체에서 한 번만 도는 것들(동기화, 로그인 링크 처리)만 둔다.
 //
-//   Home     가로로 넘기는 다섯 페이지 (src/screens/HomeScreen.js). 오른쪽 위에 어두운 화면 버튼과 계정 아이콘
+//   Home     가로로 넘기는 여섯 페이지 (src/screens/HomeScreen.js). 오른쪽 위에 어두운 화면 버튼과 계정 아이콘
 //   Diary    날짜별 일기·사진 메모
+//   Meal     식사 한 번 기록·고치기 ('식사' 페이지에서)
 //   Login    로그인 (로그인 전 계정 아이콘)
 //   Account  계정 관리 (로그인 후 계정 아이콘)
 
@@ -18,6 +19,7 @@ import AccountScreen from './src/screens/AccountScreen';
 import DiaryScreen from './src/screens/DiaryScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import LoginScreen from './src/screens/LoginScreen';
+import MealEditScreen from './src/screens/MealEditScreen';
 import { useHydrated, useStore } from './src/store';
 import { FONTS, FONT_FILES, useTheme } from './src/ui';
 
@@ -58,6 +60,11 @@ function Root() {
             >
                 <Stack.Screen name="Home" component={HomeScreen} options={{ headerRight: () => <HeaderButtons /> }} />
                 <Stack.Screen name="Diary" component={DiaryScreen} options={({ route }) => ({ title: formatDay(route.params.date) })} />
+                <Stack.Screen
+                    name="Meal"
+                    component={MealEditScreen}
+                    options={({ route }) => ({ title: `${formatDay(route.params.date)} ${route.params.id ? '식사 고치기' : '식사'}` })}
+                />
                 {/* 화면 안에 큰 제목이 있으므로 헤더에는 제목을 그리지 않는다 */}
                 <Stack.Screen name="Login" component={LoginScreen} options={{ title: '로그인', headerTitle: '' }} />
                 <Stack.Screen name="Account" component={AccountScreen} options={{ title: '계정' }} />

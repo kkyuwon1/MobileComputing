@@ -7,8 +7,9 @@
 //   kind 'sleep'   수면 측정 결과         data = summarize() 결과              id = 임의
 //   kind 'daily'   하루 누적값            data = { steps }                     id = 'daily:YYYY-MM-DD'
 //   kind 'profile' 프로필                 data = { height, weight, age, gender }  id = 'profile'
+//   kind 'meal'    식사 한 번             data = { slot, items, photo, source }  id = 임의 (자세한 모양은 meals.js)
 //
-// 일기 사진은 photos = [{ id, caption }]처럼 id만 담는다. 실제 파일은 src/lib/photos.js가 관리한다.
+// 사진은 id만 담는다(일기는 photos = [{ id, caption }], 식사는 photo = id). 실제 파일은 src/lib/photos.js가 관리한다.
 // 횟수·합계 같은 값은 따로 저장하지 않고 아래 함수들로 그때그때 계산한다.
 
 export const PROFILE_ID = 'profile';
@@ -35,12 +36,12 @@ export const countEntries = (records, month, type) => inMonth(records, month, ty
 export const sumAmount = (records, month, type) => inMonth(records, month, type).reduce((sum, r) => sum + (Number(r.data.amount) || 0), 0);
 
 // 달력 표시용: 날짜별로 어떤 기록이 있는지. { '2026-12-02': ['alcohol', 'diary'] }
-const MARK_ORDER = ['alcohol', 'exercise', 'diary'];
+const MARK_ORDER = ['meal', 'alcohol', 'exercise', 'diary'];
 export function dayMarks(records) {
     const marks = {};
     for (const r of Object.values(records)) {
         if (!isAlive(r) || !r.date) continue;
-        const type = r.kind === 'entry' ? r.data.type : r.kind === 'diary' ? 'diary' : null;
+        const type = r.kind === 'entry' ? r.data.type : r.kind === 'diary' || r.kind === 'meal' ? r.kind : null;
         if (MARK_ORDER.includes(type)) (marks[r.date] ??= new Set()).add(type);
     }
     return Object.fromEntries(Object.entries(marks).map(([date, set]) => [date, MARK_ORDER.filter((t) => set.has(t))]));
@@ -58,6 +59,13 @@ export function getDaily(records, date) {
 
 export function sleepHistory(records) {
     return alive(records, 'sleep').sort((a, b) => b.data.endedAt - a.data.endedAt);
+}
+
+// 그날의 식사 기록. 적은 순서대로 (id 앞부분이 만든 시각이라 id 순서가 곧 시간 순서다)
+export function mealsOn(records, date) {
+    return alive(records, 'meal')
+        .filter((r) => r.date === date)
+        .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
 // --- 일기 ---
@@ -88,12 +96,17 @@ export function sameDiary(a, b) {
     return key(a) === key(b);
 }
 
-const photoIdsOf = (r) => (isAlive(r) && r.kind === 'diary' ? (r.data.photos ?? []).map((p) => p.id) : []);
+function photoIdsOf(r) {
+    if (!isAlive(r)) return [];
+    if (r.kind === 'diary') return (r.data.photos ?? []).map((p) => p.id);
+    if (r.kind === 'meal') return r.data.photo ? [r.data.photo] : [];
+    return [];
+}
 
-// 살아 있는 일기들이 쓰는 사진 id 전부
-export const diaryPhotoIds = (records) => Object.values(records).flatMap(photoIdsOf);
+// 살아 있는 기록(일기·식사)이 쓰는 사진 id 전부
+export const recordPhotoIds = (records) => Object.values(records).flatMap(photoIdsOf);
 
-// 같은 일기의 이전 기록에는 있었는데 새 기록에서 빠진 사진 id
+// 같은 기록(일기·식사)의 이전 모습에는 있었는데 새 모습에서 빠진 사진 id
 export function droppedPhotos(before, after) {
     const kept = new Set(photoIdsOf(after));
     return photoIdsOf(before).filter((id) => !kept.has(id));
