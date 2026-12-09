@@ -53,9 +53,12 @@ Copy-Item .env.example .env
 
 - Site URL: `mobilecomputing://auth-callback`
 - Redirect URLs에 추가:
-  - `mobilecomputing://**` — 설치한 앱(개발 빌드·스토어)
-  - `exp://**` — Expo Go로 개발할 때
-  - `http://localhost:*` — 웹으로 확인할 때(8081, 8082처럼 포트가 달라도 된다)
+  - `mobilecomputing://**` — 설치한 앱(APK·스토어). 다른 사람이 쓰는 동안에는 이것만 둔다.
+  - `exp://**` — Expo Go로 메일 링크·소셜 로그인을 확인할 때만 잠깐 넣는다
+  - `http://localhost:*` — 웹으로 확인할 때만 잠깐 넣는다(8081, 8082처럼 포트가 달라도 된다)
+
+  개발용 주소를 남겨 두면 로그인 결과가 그 주소로도 돌아갈 수 있으니, 확인이 끝나면 지운다.
+  이메일·비밀번호 로그인은 이 목록과 상관없이 된다.
 
 이메일 가입 확인 메일·비밀번호 재설정 메일의 링크도 이 주소로 앱을 연다.
 목록에 없는 주소에서 가입하면 메일 링크가 Site URL(`mobilecomputing://`)로 가서 PC 브라우저에는 빈 탭만 뜬다.
@@ -67,7 +70,9 @@ Copy-Item .env.example .env
 
 - "Confirm email"이 켜져 있으면 가입 후 메일의 링크를 눌러야 로그인된다(앱이 안내 문구를 보여 준다).
 - 기본 메일 발송은 시간당 몇 통으로 제한되고, **Organization 멤버의 메일 주소로만** 보내진다.
-  다른 사람이 가입해 보게 하려면(실제 서비스라면 반드시) **Authentication → Emails → SMTP Settings**에 메일 서비스를 연결한다.
+  다른 사람이 가입해 보게 하려면 **Authentication → Emails → SMTP Settings**에 메일 서비스를 연결하거나,
+  6번 소셜 로그인을 켠다(소셜 로그인을 켜면 앱이 이메일 가입·비밀번호 찾기를 숨기고 이메일은 기존 계정 로그인만 남긴다).
+- "Minimum password length"는 8로 둔다. 앱의 `MIN_PASSWORD`(`src/lib/auth.js`)와 같아야 한다.
 
 ## 6. 소셜 로그인 (선택)
 
@@ -82,6 +87,14 @@ Supabase **Authentication → Sign In / Providers**의 해당 항목에 넣고 �
 | Apple | Apple Developer → Identifiers / Keys | iOS 스토어에 낼 때 다른 소셜 로그인이 있으면 **필수** |
 
 켠 공급자만 `.env`의 `EXPO_PUBLIC_AUTH_PROVIDERS`에 적는다(예: `google,kakao`).
+APK는 `.env`를 쓰지 않으므로 EAS에도 같은 값을 넣고 다시 빌드한다:
+
+```powershell
+npx eas-cli env:set preview --name EXPO_PUBLIC_AUTH_PROVIDERS --value google,kakao --visibility plaintext
+```
+
+소셜 로그인은 브라우저 창에서 로그인한 뒤 `mobilecomputing://auth-callback`으로 앱에 돌아온다.
+Expo Go에서 확인하려면 4번의 `exp://**`를 잠깐 넣어야 한다.
 네이버는 Supabase가 기본 지원하지 않아서 별도 서버 코드가 필요하다.
 
 ## 7. 사진으로 칼로리 어림하기 (선택)

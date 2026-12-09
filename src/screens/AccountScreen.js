@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { PROVIDER_NAMES, changePassword, deleteAccount, signOut } from '../lib/auth';
+import { MIN_PASSWORD, PROVIDER_NAMES, changePassword, deleteAccount, signOut } from '../lib/auth';
 import { formatClock } from '../lib/date.js';
 import { syncNow, useSyncState } from '../lib/sync';
 import { useStore } from '../store';
@@ -69,11 +69,11 @@ function PasswordSection({ recovery }) {
     return (
         <Section title="비밀번호">
             {recovery ? <Txt style={styles.sentence}>재설정 링크로 들어왔어요. 새 비밀번호를 정해 주세요.</Txt> : null}
-            <Field label="새 비밀번호 (6자 이상)" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoComplete="new-password" />
+            <Field label={`새 비밀번호 (${MIN_PASSWORD}자 이상)`} value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoComplete="new-password" />
             <Btn
                 small
                 title="비밀번호 바꾸기"
-                disabled={busy || password.length < 6}
+                disabled={busy || password.length < MIN_PASSWORD}
                 onPress={run(async () => {
                     const done = await changePassword(password);
                     setPassword('');
