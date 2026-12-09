@@ -17,10 +17,14 @@ import { PHOTO_BUCKET } from './records.js';
 import { supabase } from './supabase';
 
 // 로그인 화면에 버튼으로 보여 줄 소셜 로그인. Supabase 대시보드에서 켠 것만 적는다.
-export const PROVIDERS = (process.env.EXPO_PUBLIC_AUTH_PROVIDERS ?? 'google,kakao')
+// 값이 없으면(EAS 빌드에 넣지 않았을 때 등) 이메일 로그인만 보인다. 켜지 않은 버튼이 나오면 눌러도 실패하기 때문이다.
+export const PROVIDERS = (process.env.EXPO_PUBLIC_AUTH_PROVIDERS ?? '')
     .split(',')
     .map((p) => p.trim())
     .filter(Boolean);
+
+// 새 비밀번호의 최소 길이. Supabase 대시보드(Sign In / Providers → Email)의 Minimum password length와 같게 둔다.
+export const MIN_PASSWORD = 8;
 
 export const PROVIDER_NAMES = { email: '이메일', google: 'Google', kakao: '카카오', apple: 'Apple', github: 'GitHub' };
 
@@ -88,6 +92,8 @@ export async function signUpWithEmail(email, password) {
         options: { emailRedirectTo: redirectUrl() },
     });
     check(error);
+    // 이미 가입된 이메일이면 서버는 오류 없이 빈 계정 정보만 돌려주고 메일은 보내지 않는다
+    if (!data.session && data.user?.identities?.length === 0) throw new Error(MESSAGES.user_already_exists);
     return data.session ? null : '확인 메일을 보냈어요. 이 폰에서 메일의 링크를 누르면 로그인됩니다.';
 }
 

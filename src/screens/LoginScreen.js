@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { PROVIDERS, PROVIDER_NAMES, sendPasswordReset, signInWithEmail, signInWithProvider, signUpWithEmail } from '../lib/auth';
+import { MIN_PASSWORD, PROVIDERS, PROVIDER_NAMES, sendPasswordReset, signInWithEmail, signInWithProvider, signUpWithEmail } from '../lib/auth';
 import { supabase } from '../lib/supabase';
 import { useSyncState } from '../lib/sync';
 import { Btn, Field, Link, Txt, useRequest, useTheme } from '../ui';
@@ -50,7 +50,8 @@ export default function LoginScreen({ navigation }) {
     }
 
     const needsPassword = mode !== 'reset';
-    const ready = !busy && email.includes('@') && (!needsPassword || password.length >= 6);
+    const minPassword = mode === 'signUp' ? MIN_PASSWORD : 1; // 예전 규칙(6자)으로 만든 계정도 로그인할 수 있게
+    const ready = !busy && email.includes('@') && (!needsPassword || password.length >= minPassword);
 
     return (
         <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={styles.content}>
@@ -79,7 +80,7 @@ export default function LoginScreen({ navigation }) {
             <Field label="이메일" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
             {needsPassword ? (
                 <Field
-                    label="비밀번호 (6자 이상)"
+                    label={mode === 'signUp' ? `비밀번호 (${MIN_PASSWORD}자 이상)` : '비밀번호'}
                     value={password}
                     onChangeText={setPassword}
                     secureTextEntry
@@ -90,16 +91,20 @@ export default function LoginScreen({ navigation }) {
             {message ? <Txt style={styles.message}>{message}</Txt> : null}
             <Btn title={MODES[mode].submit} disabled={!ready} onPress={run(() => MODES[mode].run(email, password))} style={styles.submit} />
 
-            <View style={styles.links}>
-                {mode === 'signIn' ? (
-                    <>
-                        <Link title="회원가입" onPress={() => setMode('signUp')} style={styles.link} />
-                        <Link title="비밀번호를 잊었어요" tone="soft" onPress={() => setMode('reset')} style={styles.link} />
-                    </>
-                ) : (
-                    <Link title="로그인으로 돌아가기" onPress={() => setMode('signIn')} style={styles.link} />
-                )}
-            </View>
+            {/* 소셜 로그인이 켜져 있으면 새 사람은 소셜로 가입한다. 이메일은 이미 있는 계정의 로그인만 남긴다
+                (Supabase 기본 메일은 팀원 주소에만 가서 다른 사람은 가입·재설정 메일을 받지 못한다) */}
+            {PROVIDERS.length ? null : (
+                <View style={styles.links}>
+                    {mode === 'signIn' ? (
+                        <>
+                            <Link title="회원가입" onPress={() => setMode('signUp')} style={styles.link} />
+                            <Link title="비밀번호를 잊었어요" tone="soft" onPress={() => setMode('reset')} style={styles.link} />
+                        </>
+                    ) : (
+                        <Link title="로그인으로 돌아가기" onPress={() => setMode('signIn')} style={styles.link} />
+                    )}
+                </View>
+            )}
 
             <Txt style={[styles.note, { color: t.faint }]}>로그인하지 않아도 이 폰에서는 모든 기능을 쓸 수 있어요.</Txt>
         </ScrollView>
